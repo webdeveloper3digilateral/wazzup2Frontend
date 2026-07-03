@@ -1,0 +1,52 @@
+# Dependencies
+**/node_modules/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-error.log*
+
+# Build
+dist/
+build/
+coverage/
+
+# Runtime uploads
+**/uploads/
+**/s3_uploads/
+
+# WhatsApp sessions
+**/.wwebjs_auth/
+**/.wwebjs_cache/
+**/_IGNORE_session/
+
+# Node cache
+**/.node-persist/
+
+# Certificates / Keys
+*.pem
+*.key
+*.crt
+*.pfx
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+
+# Temporary
+*.tmp
+*.temp

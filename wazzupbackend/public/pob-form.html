@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add POB Entry</title>
+    <style>
+        /* Same CSS as before */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        h1 {
+            color: #25D366;
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+        label .required {
+            color: #e74c3c;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #25D366;
+        }
+        input[type="file"] {
+            padding: 10px;
+            font-size: 14px;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: transform 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #25D366;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .alert {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 Add POB Entry</h1>
+            <p class="subtitle">Fill in the details below</p>
+        </div>
+
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Loading form data...</p>
+        </div>
+
+        <div id="alertContainer"></div>
+
+        <form id="pobForm" style="display: none;">
+            <div class="form-group">
+                <label>Chemist Name <span class="required">*</span></label>
+                <select id="chemistName" required>
+                    <option value="">Select Chemist</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Purchase Date <span class="required">*</span></label>
+                <input type="date" id="purchaseDate" required>
+            </div>
+
+            <div class="form-group">
+                <label>Invoice Upload <span class="required">*</span></label>
+                <input type="file" id="invoiceImage" accept="image/*" required>
+            </div>
+
+            <div class="form-group">
+                <label>Brand Name</label>
+                <select id="brandName">
+                    <option value="">Select Brand (Optional)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Quantity</label>
+                <input type="number" id="quantity" min="0" placeholder="Enter quantity">
+            </div>
+
+            <div class="form-group">
+                <label>Total Value (₹)</label>
+                <input type="number" id="totalValue" min="0" step="0.01" placeholder="Enter amount">
+            </div>
+
+            <button type="submit" id="submitBtn">
+                Submit POB Entry
+            </button>
+        </form>
+    </div>
+
+    <script>
+        // 🔥 SIMPLE: Get mrId directly from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const mrId = urlParams.get('mrId');
+
+        function showAlert(message, type = 'success') {
+            const alertContainer = document.getElementById('alertContainer');
+            alertContainer.innerHTML = `
+                <div class="alert alert-${type}">
+                    ${message}
+                </div>
+            `;
+            setTimeout(() => {
+                alertContainer.innerHTML = '';
+            }, 5000);
+        }
+
+        if (!mrId) {
+            document.getElementById('loading').style.display = 'none';
+            showAlert('Invalid access. Please use the link from WhatsApp.', 'error');
+        } else {
+            loadData();
+        }
+
+        async function loadData() {
+            try {
+                // Fetch chemists directly
+                const chemistResponse = await fetch(
+                    `https://respicare.digilateral.com/api/mr/getChemistName/${mrId}`
+                );
+                const chemists = await chemistResponse.json();
+
+                // Fetch brands directly
+                const brandResponse = await fetch(
+                    `https://respicare.digilateral.com/api/mr/getAllBrandNames/${mrId}`
+                );
+                const brands = await brandResponse.json();
+
+                console.log('Chemists loaded:', chemists.length);
+                console.log('Brands loaded:', brands.length);
+
+                // Populate chemists dropdown
+                const chemistSelect = document.getElementById('chemistName');
+                chemists.forEach(chemist => {
+                    const option = document.createElement('option');
+                    option.value = chemist.ChemistShopName;
+                    option.textContent = `${chemist.ChemistShopName}${chemist.Location ? ' - ' + chemist.Location : ''}`;
+                    chemistSelect.appendChild(option);
+                });
+
+                // Populate brands dropdown
+                const brandSelect = document.getElementById('brandName');
+                brands.forEach(brand => {
+                    const option = document.createElement('option');
+                    option.value = brand.BrandName;
+                    option.textContent = brand.BrandName;
+                    brandSelect.appendChild(option);
+                });
+
+                // Hide loading, show form
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('pobForm').style.display = 'block';
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                showAlert('Error loading form: ' + error.message, 'error');
+            }
+        }
+
+        document.getElementById('pobForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            const formData = new FormData();
+            formData.append('chemistName', document.getElementById('chemistName').value);
+            formData.append('purchaseDate', document.getElementById('purchaseDate').value);
+            formData.append('invoiceImage', document.getElementById('invoiceImage').files[0]);
+            formData.append('brandName', document.getElementById('brandName').value || '');
+            formData.append('quantity', document.getElementById('quantity').value || '0');
+            formData.append('totalPobValue', document.getElementById('totalValue').value || '0');
+            formData.append('pobModestatus', 'Submitted');
+
+            // Add brand data in rows format
+            if (document.getElementById('brandName').value) {
+                formData.append('rows[0].brandName', document.getElementById('brandName').value);
+            }
+            if (document.getElementById('quantity').value) {
+                formData.append('rows[0].quantity', document.getElementById('quantity').value);
+            }
+            if (document.getElementById('totalValue').value) {
+                formData.append('rows[0].totalPobValue', document.getElementById('totalValue').value);
+            }
+
+            try {
+                const response = await fetch(
+                    `https://respicare.digilateral.com/api/mr/createNewPobForm/${mrId}`,
+                    {
+                        method: 'POST',
+                        body: formData
+                    }
+                );
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showAlert('✅ POB entry submitted successfully!', 'success');
+                    setTimeout(() => {
+                        window.close();
+                    }, 2000);
+                } else {
+                    throw new Error(result.message || 'Submission failed');
+                }
+            } catch (error) {
+                showAlert('❌ Error: ' + error.message, 'error');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit POB Entry';
+            }
+        });
+    </script>
+</body>
+</html>
+
